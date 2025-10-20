@@ -642,7 +642,7 @@ class WCSGroupCatalog(object):
             else:
                 catname = image.name
 
-            col_catname = table.MaskedColumn(catlen * [catname],
+            col_catname = table.MaskedColumn([catname] * catlen,
                                              name='cat_name')
             col_imcatidx = table.MaskedColumn(catlen * [catno],
                                               name='_imcat_idx')
