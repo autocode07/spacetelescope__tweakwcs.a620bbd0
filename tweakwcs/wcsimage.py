@@ -222,22 +222,8 @@ class WCSImageCatalog(object):
 
     @catalog.setter
     def catalog(self, catalog):
-        if catalog is None:
-            self._catalog = None
-            return
-
-        if 'x' not in catalog.colnames or 'y' not in catalog.colnames:
-            raise ValueError("An image catalog must contain 'x' and 'y' "
-                             "columns!")
-
-        self._catalog = table.Table(catalog.copy(), masked=True)
-        self._catalog.meta['name'] = self._name
-
-        if 'id' not in self._catalog.colnames:  # pragma: no branch
-            self._catalog['id'] = np.arange(1, len(self._catalog) + 1)
-
-        # create spherical polygon bounding the image
-        self.calc_bounding_polygon()
+        """TODO: Implement this function"""
+        pass
 
     def det_to_world(self, x, y):
         """
