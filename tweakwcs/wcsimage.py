@@ -631,12 +631,6 @@ class WCSGroupCatalog(object):
             )
             cat_names.append(cat_name)
 
-            if has_weights is None:
-                has_weights = 'weight' in image.catalog.colnames
-            elif has_weights != ('weight' in image.catalog.colnames):
-                raise KeyError("Non-empty catalogs in a group must all "
-                               "either have or not have 'weight' column.")
-
             if image.name is None:
                 catname = 'Catalog #{:d}'.format(catno)
             else:
@@ -655,55 +649,10 @@ class WCSGroupCatalog(object):
             col_ra = table.MaskedColumn(ra, dtype=np.double, name='RA')
             col_dec = table.MaskedColumn(dec, dtype=np.double, name='DEC')
 
-            if has_weights:
-                col_wght = table.MaskedColumn(image.catalog['weight'],
-                                              dtype=np.double)
-
-                cat = table.Table(
-                    [col_imcatidx, col_catname, col_id, col_x,
-                     col_y, col_ra, col_dec, col_wght],
-                    masked=True
-                )
-
-            else:
-                cat = table.Table(
-                    [col_imcatidx, col_catname, col_id, col_x,
-                     col_y, col_ra, col_dec],
-                    masked=True
-                )
-
             catalogs.append(cat)
             catno += 1
 
         catname = os.path.commonprefix(cat_names) if cat_names else None
-
-        if catno:
-            cat = table.vstack(catalogs, join_type='exact')
-
-        else:
-            # no catalogs with sources. Create an empty table with required
-            # columns and types:
-            image = self._images[0]
-            if image.name is None:
-                catname = 'Catalog #{:d}'.format(catno)
-            else:
-                catname = image.name
-
-            col_catname = table.MaskedColumn([catname], name='cat_name')
-            col_catname = col_catname[[False]]
-            col_imcatidx = table.MaskedColumn([], dtype=int,
-                                              name='_imcat_idx')
-            col_id = table.MaskedColumn(image.catalog['id'])
-            col_x = table.MaskedColumn([], name='x', dtype=np.double)
-            col_y = table.MaskedColumn([], name='y', dtype=np.double)
-            col_ra = table.MaskedColumn([], name='RA', dtype=np.double)
-            col_dec = table.MaskedColumn([], name='DEC', dtype=np.double)
-
-            cat = table.Table(
-                [col_imcatidx, col_catname, col_id, col_x,
-                 col_y, col_ra, col_dec],
-                masked=True
-            )
 
         if catname:
             cat.meta['name'] = catname
