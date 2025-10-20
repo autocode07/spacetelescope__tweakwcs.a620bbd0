@@ -1219,7 +1219,7 @@ class WCSGroupCatalog(object):
         return True
 
 
-class RefCatalog(object):
+class RefCatalog():
     """
     An object that holds a reference catalog and provides
     tools for coordinate convertions using reference WCS as well as
