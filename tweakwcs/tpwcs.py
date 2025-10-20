@@ -277,7 +277,18 @@ class TPWCS(ABC):
         the original WCS is defined.
 
         """
-        return None
+        if self._owcs.pixel_bounds is None:
+            if self._owcs.pixel_shape is not None:
+                nx, ny = self._owcs.pixel_shape
+            elif self._owcs.array_shape is not None:
+                ny, nx = self._owcs.array_shape
+            else:
+                return None
+
+            return ((-0.5, nx - 0.5), (-0.5, ny - 0.5))
+
+        else:
+            return self._owcs.pixel_bounds
 
 
 class FITSWCS(TPWCS):
