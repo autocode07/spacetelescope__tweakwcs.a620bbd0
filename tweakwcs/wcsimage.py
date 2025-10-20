@@ -245,7 +245,8 @@ class WCSImageCatalog(object):
         (i.e., including distortions) transformations.
 
         """
-        return self._tpwcs.det_to_world(x, y)
+        """TODO: Implement this function"""
+        pass
 
     def world_to_det(self, ra, dec):
         """
