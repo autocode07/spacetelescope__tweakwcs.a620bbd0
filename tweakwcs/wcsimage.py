@@ -537,7 +537,8 @@ class WCSGroupCatalog(object):
     def polygon(self):
         """ Get image's (or catalog's) bounding spherical polygon.
         """
-        return self._polygon
+        """TODO: Implement this function"""
+        pass
 
     def intersection(self, wcsim):
         """
