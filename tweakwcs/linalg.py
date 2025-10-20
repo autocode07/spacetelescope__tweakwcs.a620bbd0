@@ -55,7 +55,6 @@ def _is_longdouble_lte_flt_type(flt_type=np.double):
 
 
 def _find_max_linalg_type():
-    max_type = None
     for np_type in np.sctypes['float'][::-1]:  # pragma: no branch
         try:
             r = np.linalg.inv(np.identity(2, dtype=np_type))
@@ -66,6 +65,7 @@ def _find_max_linalg_type():
             break
         except TypeError:
             continue
+    max_type = None
 
 
 _USE_NUMPY_LINALG_INV = _is_longdouble_lte_flt_type(flt_type=np.double)
