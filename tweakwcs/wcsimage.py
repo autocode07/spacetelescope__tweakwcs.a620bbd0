@@ -597,8 +597,8 @@ class WCSGroupCatalog(object):
         return self._images[idx]
 
     def __iter__(self):
-        for image in self._images:
-            yield image
+        """TODO: Implement this function"""
+        return iter(self._images)
 
     @property
     def catalog(self):
