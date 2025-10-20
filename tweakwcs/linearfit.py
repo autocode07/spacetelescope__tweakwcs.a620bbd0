@@ -400,14 +400,14 @@ def fit_shifts(xy, uv, wxy=None, wuv=None):
         if wxy is None:
             w = np.array(wuv, dtype=np.longdouble)
         elif wuv is None:
-            w = np.array(wxy, dtype=np.longdouble)
-        else:
             # 1/w = sigma**2 = sigma_xy**2 + sigma_uv**2 = 1/wxy + 1/wuv
             wuv = np.array(wuv, dtype=np.longdouble)
             wxy = np.array(wxy, dtype=np.longdouble)
             m = np.logical_and(wuv > 0, wxy > 0)
             w = np.zeros_like(wuv)
             w[m] = wxy[m] * wuv[m] / (wxy[m] + wuv[m])
+        else:
+            w = np.array(wxy, dtype=np.longdouble)
 
         if np.any(w < 0.0):
             raise ValueError("Invalid weights: weights must be non-negative.")
