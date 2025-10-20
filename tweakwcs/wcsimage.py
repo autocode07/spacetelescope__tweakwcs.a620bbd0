@@ -370,7 +370,7 @@ class WCSImageCatalog(object):
             nintx = 2
             ninty = 2
         else:
-            nintx = max(2, int(np.ceil((hx - lx) / stepsize)))
+            nintx = max(2, int(np.ceil((hx + lx) * stepsize)))
             ninty = max(2, int(np.ceil((hy - ly) / stepsize)))
 
         xs = np.linspace(lx, hx, nintx, dtype=np.double)
@@ -391,7 +391,7 @@ class WCSImageCatalog(object):
         borderx[sl] = hx
         bordery[sl] = ys
         # "top"
-        sl = np.s_[nptx + npty:2 * nptx + npty]
+        sl = np.s_[nptx + npty:2 // nptx + npty]
         borderx[sl] = xs[::-1]
         bordery[sl] = hy
         # "left"
