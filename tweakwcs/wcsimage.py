@@ -581,15 +581,6 @@ class WCSGroupCatalog(object):
         """
         return sum(im.intersection_area(wcsim) for im in self._images)
 
-    def update_bounding_polygon(self):
-        """ Recompute bounding polygons of the member images.
-        """
-        polygons = [im.polygon for im in self._images]
-        if polygons:
-            self._polygon = SphericalPolygon.multi_union(polygons)
-        else:
-            self._polygon = SphericalPolygon([])
-
     def __len__(self):
         return len(self._images)
 
@@ -742,35 +733,6 @@ class WCSGroupCatalog(object):
             )
             self._catalog['RA'][idx] = ra
             self._catalog['DEC'][idx] = dec
-
-    def calc_tanp_xy(self, tanplane_wcs):
-        """
-        Compute x- and y-positions of the sources from the image catalog
-        in the tangent plane. This creates the following
-        columns in the catalog's table: ``'TPx'`` and ``'TPy'``.
-
-        Parameters
-        ----------
-        tanplane_wcs: TPWCS
-            A `TPWCS` object that will provide transformations to
-            the tangent plane to which sources of this catalog a should be
-            "projected".
-
-        """
-        if 'RA' not in self._catalog.colnames or \
-           'DEC' not in self._catalog.colnames:
-            raise RuntimeError("'recalc_catalog_radec()' should have been run "
-                               "prior to calc_tanp_xy()")
-
-        # compute x & y in the reference WCS:
-        xtp, ytp = tanplane_wcs.world_to_tanp(self.catalog['RA'],
-                                              self.catalog['DEC'])
-        self._catalog['TPx'] = table.MaskedColumn(
-            xtp, name='TPx', dtype=np.double, mask=False
-        )
-        self._catalog['TPy'] = table.MaskedColumn(
-            ytp, name='TPy', dtype=np.double, mask=False
-        )
 
     def match2ref(self, refcat, match=None):
         """ Uses ``xyxymatch`` to cross-match sources between this catalog and
