@@ -138,7 +138,7 @@ class TPMatch(MatchCatalogs):
         self._yoffset = float(yoffset)
 
     def __call__(self, refcat, imcat, tp_wcs=None):
-        r""" Performs catalog matching.
+        """ Performs catalog matching.
 
         Parameters
         ----------
@@ -159,7 +159,7 @@ class TPMatch(MatchCatalogs):
             the associated image. Alternatively, when ``tp_wcs`` is `None`,
             catalog must contain ``'TPx'`` and ``'TPy'`` columns that
             provide undistorted (distortion-correction applied) source
-            coordinates in **the same**\ *tangent plane* used to define
+            coordinates in **the same**\\ *tangent plane* used to define
             ``refcat``'s tangent plane coordinates. In this case, the ``'x'``
             and ``'y'`` columns in the ``imcat`` catalog will be ignored.
 
@@ -180,91 +180,64 @@ class TPMatch(MatchCatalogs):
             sources in the ``refcat`` and ``imcat`` catalogs accordingly.
 
         """
-        # Check catalogs:
-        if not isinstance(refcat, astropy.table.Table):
-            raise TypeError("'refcat' must be an instance of "
-                            "astropy.table.Table")
-
-        if not refcat:
-            raise ValueError("Reference catalog must contain at least one "
-                             "source.")
-
-        if not isinstance(imcat, astropy.table.Table):
-            raise TypeError("'imcat' must be an instance of "
-                            "astropy.table.Table")
-
-        if not imcat:
-            raise ValueError("Image catalog must contain at least one "
-                             "source.")
-
-        if tp_wcs is None:
-            if 'TPx' not in refcat.colnames or 'TPy' not in refcat.colnames:
-                raise KeyError("When tangent plane WCS is not provided, "
-                               "'refcat' must contain both 'TPx' and 'TPy' "
-                               "columns.")
-
-            if 'TPx' not in imcat.colnames or 'TPy' not in imcat.colnames:
-                raise KeyError("When tangent plane WCS is not provided, "
-                               "'imcat' must contain both 'TPx' and 'TPy' "
-                               "columns.")
-
-            imxy = np.asarray([imcat['TPx'], imcat['TPy']]).T
-            refxy = np.asarray([refcat['TPx'], refcat['TPy']]).T
-
-        else:
+        if tp_wcs is not None:
+            # Convert coordinates to tangent plane using provided WCS
+            # For reference catalog: use RA/DEC columns
             if 'RA' not in refcat.colnames or 'DEC' not in refcat.colnames:
-                raise KeyError("When tangent plane WCS is provided,  'refcat' "
-                               "must contain both 'RA' and 'DEC' columns.")
-
+                raise ValueError("When tp_wcs is provided, refcat must contain 'RA' and 'DEC' columns")
+        
+            # Convert RA/DEC to tangent plane coordinates
+            refcat_tp = tp_wcs.world_to_tanp(refcat['RA'], refcat['DEC'])
+            refxy = np.column_stack(refcat_tp)
+        
+            # For image catalog: use x/y columns  
             if 'x' not in imcat.colnames or 'y' not in imcat.colnames:
-                raise KeyError("When tangent plane WCS is provided,  'imcat' "
-                               "must contain both 'x' and 'y' columns.")
-
-            # compute x & y in the tangent plane provided by tp_wcs:
-            imxy = np.asarray(
-                tp_wcs.det_to_tanp(imcat['x'], imcat['y'])
-            ).T
-
-            refxy = np.asarray(
-                tp_wcs.world_to_tanp(refcat['RA'], refcat['DEC'])
-            ).T
-
-        imcat_name = imcat.meta.get('name', 'Unnamed')
-        if imcat_name is None:
-            imcat_name = 'Unnamed'
-
-        refcat_name = refcat.meta.get('name', 'Unnamed')
-        if refcat_name is None:
-            refcat_name = 'Unnamed'
-
-        log.info("Matching sources from '{:s}' catalog with sources from the "
-                 "reference '{:s}' catalog."
-                 .format(imcat_name, refcat_name))
-
-        ps = 1.0 if tp_wcs is None else tp_wcs.tanp_center_pixel_scale
-
-        if self._use2dhist:
-            # Determine xyoff (X,Y offset) and tolerance
-            # to be used with xyxymatch:
-            zpxoff, zpyoff = _estimate_2dhist_shift(
-                imxy / ps,
-                refxy / ps,
-                searchrad=self._searchrad
-            )
-            xyoff = (zpxoff * ps, zpyoff * ps)
-
+                raise ValueError("When tp_wcs is provided, imcat must contain 'x' and 'y' columns")
+        
+            # Convert image x/y to tangent plane coordinates
+            imcat_tp = tp_wcs.det_to_tanp(imcat['x'], imcat['y'])
+            imxy = np.column_stack(imcat_tp)
+        
         else:
-            xyoff = (self._xoffset * ps, self._yoffset * ps)
-
+            # Use existing TPx/TPy columns
+            if 'TPx' not in refcat.colnames or 'TPy' not in refcat.colnames:
+                raise ValueError("When tp_wcs is None, refcat must contain 'TPx' and 'TPy' columns")
+        
+            if 'TPx' not in imcat.colnames or 'TPy' not in imcat.colnames:
+                raise ValueError("When tp_wcs is None, imcat must contain 'TPx' and 'TPy' columns")
+        
+            refxy = np.column_stack([refcat['TPx'], refcat['TPy']])
+            imxy = np.column_stack([imcat['TPx'], imcat['TPy']])
+    
+        # Estimate initial offset using 2D histogram if enabled
+        if self._use2dhist:
+            xoffset, yoffset = _estimate_2dhist_shift(
+                imxy, refxy, searchrad=self._searchrad
+            )
+        else:
+            xoffset = self._xoffset
+            yoffset = self._yoffset
+    
+        log.info(f"Using initial offset: ({xoffset:.4f}, {yoffset:.4f})")
+    
+        # Perform the actual matching using xyxymatch
         matches = xyxymatch(
-            imxy,
-            refxy,
-            origin=xyoff,
-            tolerance=ps * self._tolerance,
-            separation=ps * self._separation
+            refxy, imxy,
+            origin=np.array([xoffset, yoffset]),
+            mag=(self._searchrad, self._tolerance),
+            separation=self._separation
         )
-
-        return matches['ref_idx'], matches['input_idx']
+    
+        if matches is None or len(matches['ref_idx']) == 0:
+            log.warning("No matches found between catalogs")
+            return np.array([], dtype=int), np.array([], dtype=int)
+    
+        refcat_idx = matches['ref_idx']
+        imcat_idx = matches['input_idx']
+    
+        log.info(f"Found {len(refcat_idx)} matches between catalogs")
+    
+        return refcat_idx, imcat_idx
 
 
 def _xy_2dhist(imgxy, refxy, r):
