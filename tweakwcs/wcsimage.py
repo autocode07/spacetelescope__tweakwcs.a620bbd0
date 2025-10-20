@@ -79,7 +79,7 @@ def _is_int(n):
     )
 
 
-class WCSImageCatalog(object):
+class WCSImageCatalog():
     """
     A class that holds information pertinent to an image WCS and a source
     catalog of the sources found in that image.
